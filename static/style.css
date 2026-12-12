@@ -260,6 +260,20 @@ main{padding-top:0}
 .drafts textarea{width:100%;flex:1;background:#091320;color:#deebf8;border:1px solid var(--edge);border-radius:10px;padding:12px;font:14px/1.5 system-ui;resize:vertical;min-height:154px}
 .drafts button{color:var(--mint)}
 @media(max-width:650px){.drafts article{margin-bottom:12px}}
+.assist,.alternative{background:linear-gradient(120deg,#ffffff06,transparent),var(--panel)}
+.assist .fields,.assist .row{margin:10px 0;gap:10px}
+.assist h3,.assist a,.alternative a{display:inline-flex;align-items:center;gap:7px}
+.assist svg,.alternative svg{flex-shrink:0}
+.assist summary{margin-top:12px;color:var(--mint)}
+.assist a,.assist button,.alternative a,.alternative button{color:var(--mint);font-size:13px;font-weight:600;text-decoration:none;padding:10px 12px;border:1px solid var(--edge);background:#0615227a;border-radius:10px;transition:background .2s}
+.assist a:hover,.alternative a:hover,.assist button:hover,.alternative button:hover{background:#ffffff14;border-color:var(--mint)}
+.assist .calls a{color:#ffb7a9}
+.optionWrap{min-width:0;display:flex;flex-direction:column}
+.optionWrap .plan{flex:1;width:100%}
+.alternative{margin-top:6px;border-radius:13px;padding:10px 12px;border:1px solid var(--edge)}
+.alternative small{display:block;margin-bottom:6px}
+.alternative a,.alternative button{width:100%;justify-content:center}
+.manual{font-size:13px;margin-top:13px}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .poster:hover .scene{transform:translateY(-50%)}.tile:hover,.plan:hover{transform:none}

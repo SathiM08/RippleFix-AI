@@ -63,6 +63,73 @@ function booking(t,i){
     ${field('Busy from (optional)','busy',t.busy,'time')}${field('Busy minutes','length',t.length,'number')}</div></details>
     <button class="plain danger" style="grid-column:1/-1;justify-self:end;padding:0" data-action="remove" data-i="${i}" ${eventData.tasks.length===1?'disabled':''}>Remove booking</button></div>`
 }
+// Keep addresses out of the shared demo database and recovery API.
+let venueFields=[]
+const serviceRules=[
+  [/cake|bakery/i,'Bakeries and cake suppliers'],
+  [/cater|food|lunch|dinner|meal|buffet|snack|kitchen/i,'Caterers and food suppliers'],
+  [/photo|video|portrait|camera/i,'Photographers and videographers'],
+  [/decor|flor|flower|balloon|mandap/i,'Decorators and florists'],
+  [/electric|generator|power|inverter/i,'Electricians and generator suppliers'],
+  [/sound|light|audio|\bAV\b|mic\b|speaker|DJ\b/i,'Sound and lighting providers'],
+  [/transport|pickup|taxi|cab\b|cabs|van\b|ride|bus\b|shuttle|train|travel|flight/i,'Transportation providers'],
+  [/equipment|rental|stage|projector|tent/i,'Event equipment rental'],
+  [/venue|hall|room|auditorium|banquet|hotel|studio/i,'Event venues'],
+  [/clinic|consultation|doctor/i,'Medical clinics'],
+  [/lab visit|diagnostic/i,'Diagnostic laboratories'],
+  [/ceremony|ritual|priest/i,'Ceremony priests']
+]
+function serviceFor(task){
+  for(const text of [task.name,task.vendor]){
+    const match=serviceRules.find(([pattern])=>pattern.test(text))
+    if(match)return match[1]
+  }
+  return task.name.trim()+' services'
+}
+const mapURL=query=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query)
+const addressText=()=>venueFields.map(s=>s.trim()).filter(Boolean).join(', ')
+function assistIcon(kind){
+  const paths={
+    pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
+    phone:'M4 3h5l1 5-3 2q2 5 7 7l2-3 5 1v5Q6 23 3 5Z',
+    search:'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0ZM15 15l6 6',
+    share:'M4 12l16-9-6 18-3-7-7-2ZM11 14l9-11'
+  }
+  return `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[kind]}"/></svg>`
+}
+function assistPanel(){
+  return `<section class="panel assist">
+    <div class="row"><h3>${assistIcon('pin')} RippleAssist</h3><small>Emergency help & alternative vendors</small></div>
+    <div class="fields">${['Venue address','City','State','PIN code'].map((label,i)=>`<label>${label}<input data-venue="${i}" value="${esc(venueFields[i]||'')}" ${i===3?'inputmode="numeric" maxlength="6" placeholder="6 digits"':'maxlength="160"'}></label>`).join('')}</div>
+    <div id="sharing" class="row"></div>
+    <small>Location stays in this editor. Opening Maps or WhatsApp shares it with that service.</small>
+    <details><summary>Emergency contacts & nearby services</summary>
+      <div class="row calls">${[['National Emergency','112'],['Ambulance (Odisha)','108'],['Fire Service','101'],['Women Helpline','181']].map(([name,num])=>`<a href="tel:${num}">${assistIcon('phone')}${name} <b>${num}</b></a>`).join('')}</div>
+      <small>Find nearby on Google Maps</small><div class="row" id="nearby"></div>
+    </details></section>`
+}
+function externalLink(url,label,icon='pin'){
+  return `<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${assistIcon(icon)}${esc(label)} ↗</a>`
+}
+function refreshAssist(){
+  const addr=addressText(),pin=(venueFields[3]||'').trim()
+  const issue=pin&&!/^\d{6}$/.test(pin)?'Enter a six-digit PIN or clear it.':!addr?'Enter a location to search or share.':''
+  const url=mapURL(addr)
+  $('sharing').innerHTML=issue?`<small>${issue}</small>`:`
+    ${externalLink(url,'View on Maps')}
+    <button data-action="address">Copy address</button>
+    ${externalLink('https://wa.me/?text='+encodeURIComponent('Event location: '+addr+'\n'+url),'Share on WhatsApp','share')}`
+  $('nearby').innerHTML=issue?esc(issue):['Hospitals','Police stations','Pharmacies','Ambulance services','Fire stations'].map(s=>externalLink(mapURL(s+' near '+addr),s,'search')).join('')
+  const task=eventData.tasks[eventData.target]
+  if(!task)return
+  const service=serviceFor(task)
+  for(const box of document.querySelectorAll('.alternative')){
+    box.innerHTML=`<small>${esc(service)}</small>`+(issue?
+      '<button data-action="locate">Find Alternative Vendor Nearby · Add location</button>':
+      externalLink(mapURL(service+' near '+addr),'Find Alternative Vendor Nearby','search'))
+  }
+}
+
 function editor(expand=false){
   const e=eventData,i=samples.findIndex(x=>x.category===e.category)
   stylePage(i)
@@ -76,11 +143,13 @@ function editor(expand=false){
     <label>Incident<select data-key="cancel"><option value="false">Delay</option><option value="true" ${e.cancel?'selected':''}>Cancellation</option></select></label>
     ${field('Delay (minutes)','delay',e.delay,'number')}</div>
     <div class="actions"><button data-action="store">Save event</button>${e.id?'<button class="plain danger" data-action="delete">Delete event</button>':''}<button class="primary" data-action="run">Compare recovery plans ↓</button></div></section>
+    ${assistPanel()}
     <details class="editbook" ${expand||i===8?'open':''}><summary>Edit bookings & dependencies · ${e.tasks.length}</summary><p>Use the same vendor name to check shared availability. Saving an event adds its original schedule to the simulation calendar.</p>
     ${e.category==='Housewarming'?'<p>Sample vendor cutoff · 09:30. Check photography coverage against the ceremony start.</p>':''}
     <section class="panel">${e.tasks.map(booking).join('')}<div class="row"><button data-action="add">＋ Add booking</button></div></section></details><small id="subtotal"></small>
     <div id="results" aria-live="polite"></div>`
   document.querySelector('[data-key=delay]').disabled=e.cancel
+  refreshAssist()
   queue(0)
 }
 function queue(ms=260,scroll=false){
@@ -187,16 +256,18 @@ function results(){
   const originalFinish=Math.max(...e.tasks.map(t=>t.start+t.duration))
   $('results').innerHTML=`<div class="line"><h2>Recovery plans</h2><span class="tag ${shield?'':'bad'}">RippleShield ${shield?'on':'off · preview only'}</span></div>
   <p>Backup vendors add 30 minutes and 20% (minimum ₹150). Priority replacements add 40% (minimum ₹300). Plans can match when the same schedule wins.</p><br>
-  <div class="grid">${plans.map((x,i)=>`<button class="plan ${choice===i?'selected':''}" data-action="plan" data-i="${i}" aria-pressed="${choice===i}"><h3>${x.name}</h3><strong>${money(x.total)}</strong>
+  <div class="grid">${plans.map((x,i)=>`<div class="optionWrap"><button class="plan ${choice===i?'selected':''}" data-action="plan" data-i="${i}" aria-pressed="${choice===i}"><h3>${x.name}</h3><strong>${money(x.total)}</strong>
   <small>Extra cost ${money(x.cost)} · Ends ${clock(x.finish)}</small>
   <small>Finish delay · ${Math.max(0,x.finish-originalFinish)} min</small>
   <small class="trade"><b>Drawback</b> · ${esc(drawback(x,e))}</small>
   <span class="${x.total>e.budget?'bad':'good'}">${x.total>e.budget?money(x.total-e.budget)+' over budget':'Within budget'}</span>
   <small>${x.tasks.filter(t=>t.fee).length} replacement${x.tasks.filter(t=>t.fee).length===1?'':'s'} · ${x.tasks.reduce((n,t)=>n+t.shift,0)} min total shift</small>
-  <span class="${x.conflicts?'bad':'good'}">${x.conflicts} unresolved ${x.conflicts===1?'conflict':'conflicts'}</span></button>`).join('')}</div>
+  <span class="${x.conflicts?'bad':'good'}">${x.conflicts} unresolved ${x.conflicts===1?'conflict':'conflicts'}</span></button><div class="alternative"></div></div>`).join('')}</div>
+  <p class="manual">RippleAssist · Google Maps shows listings, addresses, ratings, contact numbers and directions where available. Contact vendors directly to confirm availability and prices.</p>
   <div class="checksDone"><b>Schedule validation</b> · Inputs and dependencies valid · <span class="${p.conflicts?'bad':'good'}">${p.conflicts?p.conflicts+' unresolved':'No conflicts'}</span> · <span class="${p.total>e.budget?'bad':'good'}">${p.total>e.budget?'Over budget':'Within budget'}</span></div>
   ${timeline(p,e)}<section class="panel"><h2>${p.name}</h2><div id="map">${dependencyMap(p)}</div>${comparison(p,e)}
   <div class="actions"><button class="primary" data-action="save" ${!shield||p.conflicts?'disabled':''}>Save proposal</button></div></section>${drafts(p,e)}`
+  refreshAssist()
   updateVendor()
   animateResults()
 }
@@ -213,11 +284,16 @@ function openEvent(e){
   const idx=samples.findIndex(x=>x.category===e.category)
   navigate(e.id?'#/saved-event/'+e.id:'#/events/'+slugs[idx])
   page('home')
+  venueFields=[]
   eventData=structuredClone(e)
   choice=0;focusTask=e.target;shield=true
   editor()
 }
 $('view').addEventListener('input',({target:el})=>{
+  if(el.hasAttribute('data-venue')){
+    venueFields[Number(el.dataset.venue)]=el.value
+    return refreshAssist()
+  }
   if(el.id==='recipient')return updateVendor()
   const e=eventData, k=el.dataset.key, row=el.closest('[data-task]')
   if(!e||(!k&&!row&&el.id!=='shield'))return
@@ -256,6 +332,18 @@ document.addEventListener('click',async ev=>{
   }
   const a=b.dataset.action,i=Number(b.dataset.i),e=eventData
   try{
+    if(a==='locate'){
+      const pin=venueFields[3]?.trim()
+      const input=document.querySelector(pin?'[data-venue="3"]':'[data-venue="0"]')
+      input.focus();input.scrollIntoView({block:'center'})
+    }
+    if(a==='address'){
+      const value=addressText()
+      try{
+        await navigator.clipboard.writeText(value)
+        toast('Venue address copied')
+      }catch{window.prompt('Copy the venue address',value)}
+    }
     if(a==='copy'){
       const box=$(b.dataset.copy)
       try{
