@@ -9,6 +9,7 @@
 <script defer src="/static/scenes.js"></script>
 <script defer src="/static/motion.js"></script>
 <script defer src="/static/app.js"></script>
+<script defer src="/static/copilot.js"></script>
 </head>
 <body>
 <header><nav>
@@ -20,4 +21,15 @@
 <main id="view"></main>
 <footer>Simulation only · Vendor availability and prices in INR are illustrative. No bookings are made.</footer>
 <div id="notice" role="status" hidden></div>
+<aside id="copilot" aria-label="Ripple Copilot — Smart Event Assistant">
+  <section id="chatBox" hidden>
+    <div class="chatHead"><div><strong>Ripple Copilot</strong><small>Smart Event Assistant · Rule-based</small></div><button id="chatClose" aria-label="Close chat">×</button></div>
+    <div id="chatLog" role="log" aria-live="polite"><p>Hi! I'm Ripple Copilot. How can I help you recover your event?</p></div>
+    <div id="chatIdeas" aria-label="Suggested questions"></div>
+    <form id="chatForm"><input id="chatText" aria-label="Ask Ripple Copilot" maxlength="400" placeholder="Ask about your event…" required autocomplete="off"><button class="primary">Send</button></form>
+  </section>
+  <button id="chatToggle" class="primary" aria-label="Toggle Ripple Copilot" aria-controls="chatBox" aria-expanded="false" title="Ripple Copilot">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-12 8.5L3 22l1.6-5A9 9 0 1 1 21 12Z"/><path d="M6 12h3l2-4 2 8 2-4h3"/></svg>
+  </button>
+</aside>
 </body></html>

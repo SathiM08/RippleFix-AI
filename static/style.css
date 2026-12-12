@@ -274,6 +274,21 @@ main{padding-top:0}
 .alternative small{display:block;margin-bottom:6px}
 .alternative a,.alternative button{width:100%;justify-content:center}
 .manual{font-size:13px;margin-top:13px}
+#copilot{position:fixed;right:clamp(12px,2vw,28px);bottom:max(14px,env(safe-area-inset-bottom));z-index:9}
+#chatToggle{display:grid;place-items:center;margin-left:auto;width:52px;height:52px;padding:0;border-radius:50%;box-shadow:0 8px 28px #0008,0 0 0 5px #ffffff0b}
+#chatBox:not([hidden]){display:flex;flex-direction:column;width:min(380px,calc(100vw - 28px));height:min(540px,calc(100dvh - 96px));background:#0d192bf5;backdrop-filter:blur(18px);border:1px solid #ffffff30;border-radius:20px;margin:0 0 12px;overflow:hidden;box-shadow:0 20px 60px #0009;animation:rise .2s ease}
+.chatHead,#chatForm,#chatIdeas{display:flex;gap:8px;align-items:center;padding:12px 15px}
+.chatHead{justify-content:space-between;border-bottom:1px solid var(--edge);color:var(--mint)}
+.chatHead small{display:block}
+#chatClose{padding:2px 11px;font-size:22px}
+#chatLog{flex:1;overflow:auto;min-height:60px;padding:14px;overscroll-behavior:contain}
+#chatLog p{background:#1b2d46;color:#eef5ff;padding:11px 13px;margin-bottom:10px;border-radius:14px 14px 14px 3px;max-width:94%;font-size:14px}
+#chatLog .mine{margin-left:auto;background:var(--mint);color:#091724;width:fit-content;border-radius:14px 14px 3px}
+#chatIdeas{flex-wrap:wrap;max-height:26%;overflow:auto;padding-block:6px}
+#chatIdeas button,#chatLog button{color:var(--mint);font-size:12px;padding:6px 9px;border-radius:14px}
+#chatLog button{display:block;margin-top:9px}
+#chatForm input{margin:0;font-size:16px}
+#chatForm button{flex:none;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .poster:hover .scene{transform:translateY(-50%)}.tile:hover,.plan:hover{transform:none}
