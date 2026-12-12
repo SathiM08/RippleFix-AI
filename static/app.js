@@ -17,38 +17,34 @@ function toast(msg){
   $('notice').hidden=false
   toastTimer=setTimeout(()=>$('notice').hidden=true,3500)
 }
-const icons=[
-  'M12 21 3 12C-2 4 7 0 12 7C17 0 26 4 21 12Z',
-  'M2 11 12 3 22 11M5 9V21H10V14H14V21H19V9',
-  'M3 21V11H21V21ZM3 15Q6 19 9 15Q12 19 15 15Q18 19 21 15M7 11V7M12 11V6M17 11V7M12 3V2',
-  'M3 9 10 10 18 3Q23 1 21 6L14 13 15 21 12 22 9 15 4 18 2 16 6 12Z',
-  'M3 7H21V20H3ZM8 7V4H16V7M3 12Q12 16 21 12M12 13V16',
-  'M2 9 12 4 22 9 12 14ZM6 11V17Q12 22 18 17V11M22 9V17',
-  'M9 3H15V9H21V15H15V21H9V15H3V9H9Z',
-  'M9 18V6L21 3V15M9 18a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0',
-  'M12 4V20M4 12H20']
-const colors=['#ffa9bd','#79ebc9','#ffc688','#86c7ff','#b9afff','#8fe3f7','#ffa69b','#d8a5ff','#79ebc9']
-const art=`<svg viewBox="0 0 430 200" aria-hidden="true"><defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#8effe3" opacity=".18"/></pattern></defs><rect width="430" height="200" fill="url(#dots)"/>
-<g fill="none" stroke="#67d9c3" stroke-width="1.6"><circle cx="235" cy="100" r="130" opacity=".12"/><circle cx="235" cy="100" r="92" opacity=".26"/><circle cx="235" cy="100" r="60" opacity=".45"/>
-<path d="M24 100H235Q280 100 300 58T370 24M235 100Q280 100 300 142T370 176M235 100H412"/>
-${[[50,100],[142,100],[324,32],[324,168],[386,100]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="#15323d"/>`).join('')}
-<circle cx="235" cy="100" r="35" fill="#79ebc9"/><path d="m220 100 10 10 20-22" stroke="#103338" stroke-linecap="round" stroke-width="5"/></g></svg>`
+function navigate(hash){
+  if(location.hash!==hash)window.history.pushState(null,'',hash||location.pathname)
+}
 function page(id){
+  revealObserver?.disconnect()
+  stylePage(-1)
+  document.title='RippleFix AI · '+(id==='home'?'Events':'Saved plans')
   clearTimeout(timer);revision++
   for(const item of ['home','library'])$(item).classList.toggle('active',id===item)
   window.scrollTo(0,0)
 }
 async function home(){
+  navigate('')
   page('home')
   const rev=revision
   const data=await Promise.all([api('catalog'),api('events')])
   if(rev!==revision)return
   ;[samples,saved]=data
-  $('view').innerHTML=`<section class="hero"><div><span class="eyebrow">Recovery workspace</span><h1>Get your event back on track.</h1><p>Report a delay or cancellation. See who it affects and compare three ways to recover.</p></div>${art}</section>
+  $('view').innerHTML=`<section class="hero">${water()}<div class="intro"><span class="eyebrow"><i></i> Intelligent event recovery</span>
+    <h1>Life changes.<br><em>Your plan adapts.</em></h1>
+    <p>Turn delays and cancellations into a new schedule. Compare cost, timing and impact before you decide.</p>
+    <div class="row"><button class="primary" data-action="explore">Explore events <span>↓</span></button><button class="plain" data-action="custom">Build your own ↗</button></div></div></section>
     ${saved.length?`<div class="line"><h2>My events</h2><small>Saved schedules share a vendor calendar</small></div><div class="grid">${saved.map((e,i)=>`<button class="tile" data-action="open" data-i="${i}"><h3>${esc(e.name)}</h3><p>${esc(e.date)} · ${e.tasks.length} bookings</p></button>`).join('')}</div>`:''}
-    <div class="line"><h2>Choose an event</h2><small>Editable simulations · INR</small></div>
-    <div class="grid">${samples.map((e,i)=>`<button class="tile" data-action="sample" data-i="${i}"><div class="row"><span class="icon" style="color:${colors[i]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[i]}"/></svg></span><h3>${e.name}</h3><span class="arrow">↗</span></div>
-    <p>${i===8?'Build your own schedule':e.scenario}</p><small>${i===8?'Start with two editable bookings':e.tasks.length+' bookings &nbsp; · &nbsp; '+money(sum(e))+' estimated'}</small></button>`).join('')}</div>`
+    <div class="line" id="choose"><h2>Choose an event</h2><small>09 scenarios &nbsp; / &nbsp; Simulated prices in INR</small></div>
+    <div class="grid gallery">${samples.map((e,i)=>`<a class="tile poster" href="#/events/${slugs[i]}" data-action="sample" data-i="${i}" style="--tint:${palette(i)[0]};--ink:${palette(i)[1]}">
+      <div class="visual">${scene(i)}</div><div class="caption"><div class="row"><h3>${esc(e.name)}</h3><span class="arrow">↗</span></div>
+      <p>${i===8?'Build your own schedule':esc(e.scenario)}</p>
+      <small>${i===8?'Two editable bookings · Choose a colour':e.tasks.length+' bookings &nbsp; · &nbsp; '+money(sum(e))+' estimated'}</small></div></a>`).join('')}</div>`
 }
 function field(title,key,value,type='text',wide=false){
   return `<label class="${wide?'wide':''}">${title}<input data-key="${key}" type="${type}" value="${esc(type==='time'?clock(value):value)}" ${type==='number'?'min="0"':type==='text'?'maxlength="100"':''}></label>`
@@ -67,33 +63,40 @@ function booking(t,i){
     ${field('Busy from (optional)','busy',t.busy,'time')}${field('Busy minutes','length',t.length,'number')}</div></details>
     <button class="plain danger" style="grid-column:1/-1;justify-self:end;padding:0" data-action="remove" data-i="${i}" ${eventData.tasks.length===1?'disabled':''}>Remove booking</button></div>`
 }
-function editor(){
-  const e=eventData
-  $('view').innerHTML=`<button class="plain" data-action="home">← All events</button>
-    <div class="line"><h2>${esc(e.category)} planner</h2><span class="tag">Simulation · No live bookings</span></div>
+function editor(expand=false){
+  const e=eventData,i=samples.findIndex(x=>x.category===e.category)
+  stylePage(i)
+  document.title=e.category+' · RippleFix AI'
+  $('view').innerHTML=`<section class="banner"><div><button class="plain" data-action="home">← All events</button>
+    <h1>${esc(e.category)}</h1><p>Recovery planner · Simulated vendors and costs</p>
+    ${i===8?`<label>Colour theme<select data-key="theme">${customThemes.map(name=>`<option ${name===e.theme?'selected':''}>${name}</option>`).join('')}</select></label>`:''}</div>${scene(i,true)}</section>
     <section class="panel"><div class="fields">${field('Event name','name',e.name)}${field('Date','date',e.date,'date')}${field('Total budget ₹','budget',e.budget,'number')}${field('Attendees','people',e.people,'number')}</div>
     <div class="line"><h3>Report a disruption</h3><label><input type="checkbox" id="shield" ${shield?'checked':''}> RippleShield</label></div>
     <div class="fields">${field('Scenario','scenario',e.scenario)}<label>Affected booking<select data-key="target" id="target">${options(e.tasks,e.target)}</select></label>
     <label>Incident<select data-key="cancel"><option value="false">Delay</option><option value="true" ${e.cancel?'selected':''}>Cancellation</option></select></label>
     ${field('Delay (minutes)','delay',e.delay,'number')}</div>
     <div class="actions"><button data-action="store">Save event</button>${e.id?'<button class="plain danger" data-action="delete">Delete event</button>':''}<button class="primary" data-action="run">Compare recovery plans ↓</button></div></section>
-    <h2>Bookings</h2><p>Use the same vendor name to check shared availability. Saving an event adds its original schedule to the simulation calendar.</p>
+    <details class="editbook" ${expand||i===8?'open':''}><summary>Edit bookings & dependencies · ${e.tasks.length}</summary><p>Use the same vendor name to check shared availability. Saving an event adds its original schedule to the simulation calendar.</p>
     ${e.category==='Housewarming'?'<p>Sample vendor cutoff · 09:30. Check photography coverage against the ceremony start.</p>':''}
-    <section class="panel">${e.tasks.map(booking).join('')}<div class="row"><button data-action="add">＋ Add booking</button><span id="subtotal"></span></div></section>
+    <section class="panel">${e.tasks.map(booking).join('')}<div class="row"><button data-action="add">＋ Add booking</button></div></section></details><small id="subtotal"></small>
     <div id="results" aria-live="polite"></div>`
   document.querySelector('[data-key=delay]').disabled=e.cancel
   queue(0)
 }
-function queue(ms=260){
+function queue(ms=260,scroll=false){
   clearTimeout(timer)
   const rev=++revision
   $('subtotal').textContent='Original total · '+money(sum(eventData))
   $('results').innerHTML='<p>Checking schedules…</p>'
   timer=setTimeout(async()=>{
     try{
-      const data=await api('recover',{event:eventData,shield})
+      const [data,raw]=await Promise.all([api('recover',{event:eventData,shield}),
+        shield?api('recover',{event:eventData,shield:false}):null])
       if(rev!==revision)return
-      plans=data.plans;results()
+      plans=data.plans
+      baseline=(raw||data).plans[0]
+      results()
+      if(scroll)$('results').scrollIntoView({behavior:reduced()?'instant':'smooth'})
     }catch(err){if(rev===revision)$('results').innerHTML='<p class="bad">'+esc(err.message)+'</p>'}
   },ms)
 }
@@ -109,9 +112,9 @@ function dependencyMap(p){
 }
 function comparison(p,e){
   return `<div class="metrics">
-    <div><small>Recovery score</small><strong>${p.score} / 100</strong><meter max="100" value="${p.score}"></meter></div>
-    <div><small>Estimated human impact</small><strong>~${p.impact} of ${e.people} people</strong><meter max="${e.people}" value="${p.impact}"></meter></div>
-    <div><small>Changed or at risk</small><strong>${p.affected} of ${p.tasks.length} bookings</strong></div></div>
+    <div><small>Recovery score</small>${gauge(p.score)}</div>
+    <div><small>Estimated human impact</small><strong>~<span data-number="${p.impact}">${p.impact}</span> of ${e.people} people</strong><meter max="${e.people}" value="${p.impact}"></meter></div>
+    <div><small>Changed or at risk</small><strong><span data-number="${p.affected}">${p.affected}</span> of ${p.tasks.length} bookings</strong></div></div>
     <small>Impact assumes equal attendance across bookings. Score reflects delay, changed bookings, conflicts and budget overrun.</small>
     <p>Disruption debt · ${p.tasks.reduce((n,t)=>n+(t.conflict?t.duration:0),0)} unresolved booking minutes</p>
     ${p.tasks.map(t=>t.parallel&&t.deps.length?`<p>${esc(t.name)} coverage gap · ${Math.max(0,t.start-Math.max(...t.deps.map(j=>p.tasks[j].start)))} min</p>`:'').join('')}
@@ -129,12 +132,14 @@ function results(){
   <div class="grid">${plans.map((x,i)=>`<button class="plan ${choice===i?'selected':''}" data-action="plan" data-i="${i}" aria-pressed="${choice===i}"><h3>${x.name}</h3><strong>${money(x.total)}</strong>
   <small>+${money(x.cost)} · Ends ${clock(x.finish)}</small>
   <span class="${x.total>e.budget?'bad':'good'}">${x.total>e.budget?money(x.total-e.budget)+' over budget':'Within budget'}</span>
-  <small>${x.tasks.filter(t=>t.fee).length} replacements · ${x.tasks.reduce((n,t)=>n+t.shift,0)} min total shift</small>
+  <small>${x.tasks.filter(t=>t.fee).length} replacement${x.tasks.filter(t=>t.fee).length===1?'':'s'} · ${x.tasks.reduce((n,t)=>n+t.shift,0)} min total shift</small>
   <span class="${x.conflicts?'bad':'good'}">${x.conflicts} unresolved ${x.conflicts===1?'conflict':'conflicts'}</span></button>`).join('')}</div>
-  <section class="panel"><h2>${p.name}</h2><div id="map">${dependencyMap(p)}</div>${comparison(p,e)}
+  ${timeline(p,e)}<section class="panel"><h2>${p.name}</h2><div id="map">${dependencyMap(p)}</div>${comparison(p,e)}
   <div class="actions"><button class="primary" data-action="save" ${!shield||p.conflicts?'disabled':''}>Save proposal</button></div></section>`
+  animateResults()
 }
 async function library(){
+  navigate('#/saved')
   page('library')
   const rev=revision
   historyRows=await api('history')
@@ -143,6 +148,8 @@ async function library(){
     historyRows.map((p,i)=>`<section class="panel"><h3>${esc(p.event?.name||'Housewarming')} · ${esc(p.name)}</h3><p>${esc(p.event?.date||'Legacy plan')} · +${money(p.cost)} · ${p.conflicts} conflicts</p>${p.event?`<details><summary>View comparison</summary>${comparison(p,p.event)}</details><button data-action="restore" data-i="${i}">Open as copy</button>`:''}</section>`).join('')||'<section class="panel">No saved plans yet.</section>')
 }
 function openEvent(e){
+  const idx=samples.findIndex(x=>x.category===e.category)
+  navigate(e.id?'#/saved-event/'+e.id:'#/events/'+slugs[idx])
   page('home')
   eventData=structuredClone(e)
   choice=0;focusTask=e.target;shield=true
@@ -162,6 +169,11 @@ $('view').addEventListener('input',({target:el})=>{
     if(el.type==='number'||k==='target')v=v===''?null:Number(v)
     if(k==='parallel'||k==='cancel')v=v==='true'
     obj[k]=v
+    if(k==='theme'){
+      stylePage(8)
+      document.querySelector('.banner .scene').outerHTML=scene(8,true)
+      return
+    }
     if(k==='target')focusTask=v
     if(k==='cancel')document.querySelector('[data-key=delay]').disabled=v
     if(row&&k==='name'){
@@ -173,10 +185,15 @@ $('view').addEventListener('input',({target:el})=>{
   queue()
 })
 document.addEventListener('click',async ev=>{
-  const b=ev.target.closest('button[data-action]')
+  const b=ev.target.closest('[data-action]')
   if(!b)return
+  if(b.tagName==='A'){
+    if(ev.metaKey||ev.ctrlKey||ev.shiftKey)return
+    ev.preventDefault()
+  }
   const a=b.dataset.action,i=Number(b.dataset.i),e=eventData
   try{
+    if(a==='explore')$('choose').scrollIntoView({behavior:reduced()?'instant':'smooth'})
     if(a==='home')await home()
     if(a==='library')await library()
     if(a==='custom'||a==='sample'){
@@ -193,14 +210,14 @@ document.addEventListener('click',async ev=>{
       if(e.tasks.length>=50)return toast('Maximum 50 bookings')
       const last=e.tasks.at(-1)
       e.tasks.push({name:'Booking '+(e.tasks.length+1),vendor:'Vendor '+(e.tasks.length+1),duration:60,start:Math.min(1439,last.start+last.duration),cost:0,deps:[],parallel:false,busy:null,length:60})
-      editor()
+      editor(true)
       document.querySelector('[data-task="'+(e.tasks.length-1)+'"] input').select()
     }
     if(a==='remove'&&e.tasks.length>1){
       e.tasks.splice(i,1)
       for(const t of e.tasks)t.deps=t.deps.filter(j=>j!==i).map(j=>j>i?j-1:j)
       e.target=e.target===i?0:e.target>i?e.target-1:e.target
-      focusTask=e.target;editor()
+      focusTask=e.target;editor(true)
     }
     if(a==='store'){
       b.disabled=true
@@ -213,14 +230,16 @@ document.addEventListener('click',async ev=>{
       await api('events/'+e.id,undefined,'DELETE');await home()
     }
     if(a==='run'){
-      queue(0);$('results').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+      queue(0,true)
     }
     if(a==='plan'){choice=i;results()}
-    if(a==='focus'){
+    if(a==='focus'||a==='trace'){
       focusTask=i
       const scroll=$('map').querySelector('.flow').scrollLeft
       $('map').innerHTML=dependencyMap(plans[choice])
+      drawLinks()
       $('map').querySelector('.flow').scrollLeft=scroll
+      if(a==='trace')$('map').querySelector('.selected').scrollIntoView({block:'center',inline:'center',behavior:reduced()?'instant':'smooth'})
     }
     if(a==='save'){
       b.disabled=true
@@ -229,4 +248,24 @@ document.addEventListener('click',async ev=>{
     }
   }catch(err){toast(err.message)}finally{b.disabled=false}
 })
-home().catch(err=>toast(err.message))
+async function route(){
+  try{
+    const hash=location.hash
+    if(!hash)return await home()
+    const request=++revision
+    if(!samples.length)samples=await api('catalog')
+    if(request!==revision)return
+    if(hash==='#/saved')return await library()
+    const index=slugs.findIndex(slug=>hash==='#/events/'+slug)
+    if(index>=0)return openEvent(samples[index])
+    if(hash.startsWith('#/saved-event/')){
+      saved=await api('events')
+      if(request!==revision)return
+      const e=saved.find(x=>'#/saved-event/'+x.id===hash)
+      if(e)return openEvent(e)
+    }
+    await home()
+  }catch(err){toast(err.message)}
+}
+window.addEventListener('popstate',route)
+route()
