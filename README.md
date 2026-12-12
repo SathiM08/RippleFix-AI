@@ -1,31 +1,64 @@
+[![Launch Live Demo](https://img.shields.io/badge/Launch%20Live%20Demo-087D68?style=for-the-badge&logo=render&logoColor=white)](https://ripplefix-ai.onrender.com)
+
 # RippleFix AI
 
 **Life changes. Your plan adapts.**
 
-RippleFix helps people recover from a disruption without passing a scheduling conflict to someone else. The original housewarming example double-booked a photographer. With OpenAI Codex, we reproduced the overlap, checked replacement availability and added regression coverage. The upgraded scheduler applies those checks across nine event types. The test suite has grown from eight tests to seventeen.
+A ceremony runs three hours late. Moving the photographer by three hours looks simple until it collides with another family’s booking. RippleFix traces the consequences, checks shared vendor schedules and compares three ways to recover.
 
-A Flask and SQLite simulation workspace for recovering from event disruptions. The browser uses plain HTML, CSS and JavaScript. No external AI service, vendor integration, payment or reservation is involved. All availability, prices and impact estimates are illustrative.
+**Judges — click [Launch Live Demo](https://ripplefix-ai.onrender.com) to explore the complete interactive prototype, animations and recovery tools in your browser.** No installation or API key is required. If your device prefers reduced motion, select **Play animation** on the homepage.
+
+## A 60-second walkthrough
+
+1. **Start with Housewarming.** Keep the 180-minute delay and switch RippleShield off. Photography moves to 13:00–15:00, overlapping the photographer’s existing 13:00–16:00 reservation.
+2. **Switch RippleShield on.** Select each plan to compare the extra cost, finish delay, coverage gap and drawback. With an otherwise empty calendar, the sample produces these choices.
+
+| Recovery plan | Photography starts | Extra cost | Trade-off |
+| --- | --- | ---: | --- |
+| Money Saver | 16:00 | ₹0 | The original photographer misses the first three hours |
+| Minimum Disruption | 13:30 | ₹300 | A backup arrives 30 minutes after the ceremony starts |
+| Time Saver | 13:00 | ₹600 | A priority replacement costs more |
+
+3. **Trace the impact.** Select Ceremony on the Ripple Map to see downstream bookings. Compare the original and revised timelines, recovery score, estimated human impact and unresolved booking minutes.
+4. **Try a cancellation.** Open Birthday or cancel Catering in Housewarming. Enter a city in RippleAssist, search for alternatives, then review the WhatsApp drafts. Ask Ripple Copilot “Which plan is best?” to see how the current budget affects its recommendation.
+
+> **Simulation only.** Sample vendor availability, fees and impact estimates are illustrative. RippleFix does not reserve vendors, take payments or send messages automatically. Confirm real availability and prices directly.
+
+## What you can explore
+
+| Feature | How it works |
+| --- | --- |
+| Nine event types | Wedding, housewarming, birthday, travel, corporate meeting, college event, medical appointment, concert and custom event. Each has an editable scenario. |
+| Event editor | Set the date, attendees and budget. Add or remove bookings, assign vendors, edit times and costs, define prerequisites and specify busy windows. |
+| Animated interface | A falling droplet hits the RF core and six glass panels show disruption and recovery. Event scenes include a floral mandap, diyas and rangoli, balloons, flight paths, a calendar, festival graphics, a heartbeat and concert spotlights. Custom events offer five palettes. |
+| Ripple Map and timeline | Interactive dependency links, moving schedule bars, before-and-after comparisons, animated counters and a score gauge. Red marks disruption, amber marks affected activities and green marks recovery. A celebration appears when protection clears existing conflicts. |
+| RippleAssist | Search Google Maps for nearby vendors, hospitals, pharmacies, police, ambulance services and fire stations. Copy or share an address through WhatsApp and access India and Odisha helpline links. Location stays out of the shared database. |
+| Communication | Copy separate vendor, volunteer and attendee drafts for a protected, conflict-free proposal. |
+| Ripple Copilot | A local, rule-based assistant answers keyword-based questions, uses the current schedule and links to relevant controls. No external AI model is involved. |
+| Saved work | Save an original event to the shared calendar, reopen it for editing or deletion, and save protected proposal snapshots separately. |
+
+## Technology and architecture
+
+| Layer | Implementation |
+| --- | --- |
+| Browser | `index.html`, `static/style.css` and `static/app.js` provide responsive HTML, CSS and vanilla JavaScript, event navigation, editing and Maps and WhatsApp links. |
+| Animation and guidance | `hero.js` draws the Canvas animation. `scenes.js` and `motion.js` render SVG artwork and schedule transitions. `copilot.js` handles local chat. All four live in `static/`. |
+| Flask API | `app.py` serves the interface, receives JSON, checks proposals again before saving and reads or writes SQLite. |
+| Scheduling | `catalog.py` supplies sample events. `scheduler.py` validates dependencies, checks availability and evaluates three recovery strategies. |
+| Storage and hosting | SQLite stores original events and plan history. Gunicorn runs the Flask application on Render. |
 
 ## Run locally
 
-From the project folder with Python 3.10+ run
+From a terminal with Python 3.10 or newer, run the following commands. Skip the first two if you are already in the project directory.
 
 ```sh
+git clone https://github.com/SathiM08/RippleFix-AI.git
+cd RippleFix-AI
 python -m pip install -r requirements.txt
 python -m flask --app app run --port 8080
 ```
 
-Open [RippleFix](http://127.0.0.1:8080/). The alternative command `python app.py` binds to the environment variable `PORT` or 5000 by default. Flask serves both the dashboard and the JSON API.
-
-## Try the demo
-
-1. Choose Wedding, Housewarming, Birthday, Travel, Corporate meeting, College event, Medical appointment, Concert or Custom event. New event opens two editable starter bookings.
-2. For Housewarming, keep the 180-minute ceremony delay. Turn RippleShield off to see the original photographer overlap a 13:00–16:00 reservation. Unsafe previews cannot be saved.
-3. Turn protection on and select a plan. With an otherwise empty calendar, Money Saver waits until 16:00 for free. Minimum Disruption uses a 13:30 backup for ₹300 extra. Time Saver uses a 13:00 priority replacement for ₹600 extra.
-4. Select a dependency node to see its prerequisites and downstream bookings. Compare vendor changes, gaps, extra fees, total cost and finish times. Times marked +1d are the next day.
-5. Try Birthday for a cancellation. Change the incident type, affected booking, date, attendees, budget or delay. The scenario text is a description. The incident controls drive scheduling.
-6. Add or remove bookings. Expand Dependencies to select one or more predecessors, set start or finish constraints and enter a vendor's optional busy window. Clear the busy time to remove that window. Editing the schedule recalculates the options.
-7. **Save event** stores the original schedule and incident in My events. Reopen it to update or delete it. **Save proposal** stores a protected snapshot in Saved plans without changing the shared calendar. Unsaved edits are discarded when leaving the planner.
+Open [RippleFix on localhost](http://127.0.0.1:8080/). Flask serves both the dashboard and API. SQLite tables are created automatically. Alternatively, `python app.py` uses `PORT` or defaults to port 5000.
 
 ## Scheduling rules
 
