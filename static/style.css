@@ -95,7 +95,9 @@ nav{gap:32px}
 .new{margin-left:0}
 main{padding-top:0}
 .hero{position:relative;isolation:isolate;min-height:440px;display:flex;align-items:center;padding:62px 0;border-bottom:1px solid var(--edge)}
-.ocean{position:absolute;width:64%;right:-4%;top:50%;transform:translateY(-50%);z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 20%,#000 82%,transparent)}
+.ocean{display:block;position:absolute;width:min(54%,580px);right:-2.5%;top:50%;transform:translateY(-50%);aspect-ratio:660/470;pointer-events:none}
+.ocean canvas{display:block;width:100%;height:100%}
+.hero-play{position:absolute;bottom:0;left:50%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap;font-size:12px;color:#c5def3;padding:5px 10px;border:1px solid #9ecfff40;background:#0b1929de;border-radius:20px}
 .intro{width:60%;animation:arrive .85s both}
 .intro h1,.banner h1{font:normal clamp(48px,6vw,82px)/1.04 Georgia,serif;letter-spacing:-.054em;margin:20px 0}
 .intro em{color:var(--mint);font-weight:400}
@@ -221,7 +223,6 @@ main{padding-top:0}
   .nav{text-align:center}
   .brand{margin-right:auto}.brand svg{width:30px}
   .hero{display:block;padding:208px 0 28px;text-align:center}
-  .ocean{width:100%;height:255px;top:-10px;right:0;transform:none}
   .intro{width:100%}.intro p{max-width:390px;margin:auto}
   .intro h1{font-size:clamp(38px,11vw,55px);margin:13px auto}
   .intro .row{justify-content:center;gap:16px;margin-top:17px}
@@ -239,6 +240,26 @@ main{padding-top:0}
   .plan{display:grid;grid-template-columns:1fr auto;padding:16px;gap:6px}
   .plan strong{font-size:19px}.plan small,.plan span{grid-column:1/-1;font-size:13px}
 }
+@media(max-width:880px){
+  .hero{display:flex;flex-direction:column;padding:14px 0 30px;text-align:center}
+  .ocean{position:relative;width:min(108%,525px);top:auto;right:auto;transform:none;margin-bottom:14px}
+  .intro{width:100%}
+  .intro p{margin:auto}
+  .intro .row{justify-content:center}
+}
+.node.Disrupted,.mapstate .Disrupted{--state:#ff918e}
+.node.Affected,.mapstate .Affected{--state:#ffd081}
+.node.Recovered,.mapstate .Recovered{--state:#84ebbf}
+.flow .node{flex-basis:196px;border-top:3px solid var(--state,var(--edge))}
+.mapstate{font-size:12px;font-weight:600}
+.mapstate span{color:var(--state,var(--dim))}
+.plan .trade{color:#ffdcaa;border-top:1px solid var(--edge);padding-top:9px}
+.checksDone{margin-top:16px;font-size:14px}
+.drafts .grid{margin-top:18px}
+.drafts article{display:flex;flex-direction:column;gap:10px;min-width:0}
+.drafts textarea{width:100%;flex:1;background:#091320;color:#deebf8;border:1px solid var(--edge);border-radius:10px;padding:12px;font:14px/1.5 system-ui;resize:vertical;min-height:154px}
+.drafts button{color:var(--mint)}
+@media(max-width:650px){.drafts article{margin-bottom:12px}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .poster:hover .scene{transform:translateY(-50%)}.tile:hover,.plan:hover{transform:none}

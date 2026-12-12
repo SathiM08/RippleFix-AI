@@ -97,17 +97,74 @@ function queue(ms=260,scroll=false){
       baseline=(raw||data).plans[0]
       results()
       if(scroll)$('results').scrollIntoView({behavior:reduced()?'instant':'smooth'})
-    }catch(err){if(rev===revision)$('results').innerHTML='<p class="bad">'+esc(err.message)+'</p>'}
+    }catch(err){if(rev===revision)$('results').innerHTML='<p class="bad" role="alert">Schedule check failed · '+esc(err.message)+'</p>'}
   },ms)
 }
+function drawback(p,e){
+  if(p.conflicts)return 'Unresolved bookings still need coordination.'
+  if(p.total>e.budget)return money(p.total-e.budget)+' over budget.'
+  for(const t of p.tasks){
+    if(!t.parallel||!t.deps.length)continue
+    const gap=t.start-Math.max(...t.deps.map(j=>p.tasks[j].start))
+    if(gap>0)return t.name+' starts '+gap+' min after '+t.deps.map(j=>p.tasks[j].name).join(' and ')+'.'
+  }
+  if(p.cost)return 'Replacement fees add '+money(p.cost)+'.'
+  const latest=p.tasks.reduce((a,b)=>a.shift>b.shift?a:b)
+  return latest.shift?latest.name+' moves '+latest.shift+' min later.':'Vendor availability still needs confirmation.'
+}
+
+function drafts(p,e){
+  if(p.conflicts||!shield)return '<p>Enable RippleShield and clear all conflicts to prepare WhatsApp updates.</p>'
+  const sorted=[...p.tasks].sort((a,b)=>a.start-b.start)
+  const subject=e.name+' · '+e.date
+  const times=t=>t.name+' — '+range(t)
+  const changed=sorted.filter(t=>t.changed)
+  const roster=changed.length?changed:sorted
+  const updates=roster.map(t=>times(t)+' ('+t.vendor+')').join('\n')
+  const audience=sorted.map(times).join('\n')
+  const box=(id,title,body)=>`<article><h3>${title}</h3>
+    <textarea id="${id}" aria-label="${title} WhatsApp message" rows="6" readonly>${esc(body)}</textarea>
+    <button data-action="copy" data-copy="${id}">Copy ${title.toLowerCase()} message</button></article>`
+  return `<section class="panel drafts"><h2>WhatsApp updates</h2>
+    <p>${p.name} · Review these draft messages before sharing. Nothing is sent automatically.</p>
+    <div class="grid">
+      <article><h3>Vendor</h3><label>Booking<select id="recipient">${options(p.tasks,Math.max(0,p.tasks.findIndex(t=>t.changed)))}</select></label>
+      <textarea id="vendorText" aria-label="Vendor WhatsApp message" rows="5" readonly></textarea>
+      <button data-action="copy" data-copy="vendorText">Copy vendor message</button></article>
+      ${box('crewText','Volunteer',`Hi team! Proposed schedule for ${subject}\n${updates}\nPlease check your assignments, coordinate with the vendors listed and flag any timing issues. Thank you!`)}
+      ${box('guestText','Attendee',`Hello! Here’s the proposed schedule for ${subject}\n${audience}\nPlease plan your arrival accordingly. We’ll confirm the final timings shortly. Thank you for your flexibility!`)}
+    </div></section>`
+}
+function updateVendor(){
+  const select=$('recipient')
+  if(!select)return
+  const t=plans[choice].tasks[+select.value]
+  $('vendorText').value=`Hello! Could you confirm availability for ${t.name} at ${eventData.name} on ${eventData.date}?\nVendor: ${t.vendor}\nProposed time: ${range(t)}\nPlease let us know if this works and whether any extra charges apply. Thank you!`
+}
+
+function mapStatus(t,i){
+  const raw=baseline.tasks[i]
+  const incident=i===eventData.target&&(eventData.cancel||eventData.delay>0)
+  if(t.conflict)return 'Disrupted'
+  if(shield&&(t.changed||raw.conflict||raw.changed))return 'Recovered'
+  if(incident)return 'Disrupted'
+  return t.changed?'Affected':'On time'
+}
+
 function dependencyMap(p){
   const tasks=p.tasks,t=tasks[focusTask]
   const children=i=>tasks.flatMap((x,j)=>x.deps.includes(i)?[j]:[])
   const downstream=new Set(children(focusTask))
   downstream.forEach(i=>children(i).forEach(j=>downstream.add(j)))
   const names=ids=>ids.map(i=>esc(tasks[i].name)).join(', ')||'None'
-  return `<div class="line"><h3>Dependency map</h3><small>Select a booking to trace its links</small></div>
-    <div class="flow">${tasks.map((x,i)=>`<button class="node ${i===focusTask?'selected':downstream.has(i)?'linked':''}" data-action="focus" data-i="${i}"><small>${x.deps.length?'From '+x.deps.map(j=>'#'+(j+1)).join(' + ')+' →':'Independent'}</small>#${i+1} ${esc(x.name)}<small class="${x.conflict?'bad':x.changed?'good':''}">${clock(x.start)} · ${x.conflict?'Conflict':x.shift?'+'+x.shift+' min':x.changed?'Reassigned':'On time'}</small></button>`).join('')}</div>
+  function badge(x,i){
+    const status=mapStatus(x,i)
+    const source=baseline.tasks[i].conflict||(i===eventData.target&&(eventData.cancel||eventData.delay>0))
+    const initial=source?'Disrupted':'Affected'
+    return `<span class="mapstate">${status==='Recovered'?`<span class="${initial}">${initial}</span> → `:''}<span class="${status}">${status}</span></span>`
+  }
+  return `<div class="line"><h3>Ripple Map</h3><small>Select a booking to trace its dependencies</small></div>
+    <div class="flow">${tasks.map((x,i)=>`<button class="node ${mapStatus(x,i)} ${i===focusTask?'selected':downstream.has(i)?'linked':''}" data-action="focus" data-i="${i}">${badge(x,i)}<small>${x.deps.length?'From '+x.deps.map(j=>'#'+(j+1)).join(' + ')+' →':'Independent'}</small>#${i+1} ${esc(x.name)}<small class="${x.conflict?'bad':x.changed?'good':''}">${clock(x.start)} · ${x.conflict?'Conflict':x.shift?'+'+x.shift+' min':x.changed?'Reassigned':'On time'}</small></button>`).join('')}</div>
     <p><b>${esc(t.name)}</b> · ${t.parallel?'Starts with or after':'Waits for'} — ${names(t.deps)}<br>Downstream → ${names([...downstream])}</p>`
 }
 function comparison(p,e){
@@ -127,15 +184,20 @@ function comparison(p,e){
 }
 function results(){
   const e=eventData,p=plans[choice]
+  const originalFinish=Math.max(...e.tasks.map(t=>t.start+t.duration))
   $('results').innerHTML=`<div class="line"><h2>Recovery plans</h2><span class="tag ${shield?'':'bad'}">RippleShield ${shield?'on':'off · preview only'}</span></div>
   <p>Backup vendors add 30 minutes and 20% (minimum ₹150). Priority replacements add 40% (minimum ₹300). Plans can match when the same schedule wins.</p><br>
   <div class="grid">${plans.map((x,i)=>`<button class="plan ${choice===i?'selected':''}" data-action="plan" data-i="${i}" aria-pressed="${choice===i}"><h3>${x.name}</h3><strong>${money(x.total)}</strong>
-  <small>+${money(x.cost)} · Ends ${clock(x.finish)}</small>
+  <small>Extra cost ${money(x.cost)} · Ends ${clock(x.finish)}</small>
+  <small>Finish delay · ${Math.max(0,x.finish-originalFinish)} min</small>
+  <small class="trade"><b>Drawback</b> · ${esc(drawback(x,e))}</small>
   <span class="${x.total>e.budget?'bad':'good'}">${x.total>e.budget?money(x.total-e.budget)+' over budget':'Within budget'}</span>
   <small>${x.tasks.filter(t=>t.fee).length} replacement${x.tasks.filter(t=>t.fee).length===1?'':'s'} · ${x.tasks.reduce((n,t)=>n+t.shift,0)} min total shift</small>
   <span class="${x.conflicts?'bad':'good'}">${x.conflicts} unresolved ${x.conflicts===1?'conflict':'conflicts'}</span></button>`).join('')}</div>
+  <div class="checksDone"><b>Schedule validation</b> · Inputs and dependencies valid · <span class="${p.conflicts?'bad':'good'}">${p.conflicts?p.conflicts+' unresolved':'No conflicts'}</span> · <span class="${p.total>e.budget?'bad':'good'}">${p.total>e.budget?'Over budget':'Within budget'}</span></div>
   ${timeline(p,e)}<section class="panel"><h2>${p.name}</h2><div id="map">${dependencyMap(p)}</div>${comparison(p,e)}
-  <div class="actions"><button class="primary" data-action="save" ${!shield||p.conflicts?'disabled':''}>Save proposal</button></div></section>`
+  <div class="actions"><button class="primary" data-action="save" ${!shield||p.conflicts?'disabled':''}>Save proposal</button></div></section>${drafts(p,e)}`
+  updateVendor()
   animateResults()
 }
 async function library(){
@@ -156,6 +218,7 @@ function openEvent(e){
   editor()
 }
 $('view').addEventListener('input',({target:el})=>{
+  if(el.id==='recipient')return updateVendor()
   const e=eventData, k=el.dataset.key, row=el.closest('[data-task]')
   if(!e||(!k&&!row&&el.id!=='shield'))return
   const obj=row?e.tasks[+row.dataset.task]:e
@@ -193,6 +256,16 @@ document.addEventListener('click',async ev=>{
   }
   const a=b.dataset.action,i=Number(b.dataset.i),e=eventData
   try{
+    if(a==='copy'){
+      const box=$(b.dataset.copy)
+      try{
+        await navigator.clipboard.writeText(box.value)
+        toast('Copied for WhatsApp')
+      }catch{
+        box.focus();box.select()
+        toast(document.execCommand('copy')?'Copied for WhatsApp':'Message selected. Use Copy to copy it.')
+      }
+    }
     if(a==='explore')$('choose').scrollIntoView({behavior:reduced()?'instant':'smooth'})
     if(a==='home')await home()
     if(a==='library')await library()

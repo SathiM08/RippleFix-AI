@@ -13,28 +13,6 @@ function palette(i){
 }
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 let paintId=0
-function water(){
-  const id='ocean'+paintId++
-  return `<svg class="ocean" viewBox="0 0 720 470" aria-hidden="true">
-    <defs>
-      <radialGradient id="${id}mist"><stop stop-color="#4fffe9" stop-opacity=".56"/><stop offset=".45" stop-color="#129caa" stop-opacity=".23"/><stop offset="1" stop-color="#0a3e62" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${id}ring" x2=".3" y2="1"><stop stop-color="#76ebe5" stop-opacity=".13"/><stop offset=".48" stop-color="#1b697e"/><stop offset=".7" stop-color="#57dcd4"/><stop offset=".9" stop-color="#cbfff0"/><stop offset="1" stop-color="#38889b"/></linearGradient>
-      <radialGradient id="${id}glass" cx=".37" cy=".29" r=".78"><stop stop-color="#07344d"/><stop offset=".53" stop-color="#105777"/><stop offset=".78" stop-color="#2ec8cd"/><stop offset=".94" stop-color="#b7fff1"/><stop offset="1" stop-color="#29aab7"/></radialGradient>
-    </defs>
-    <ellipse cx="360" cy="271" rx="358" ry="205" fill="url(#${id}mist)"/>
-    ${repeat(56,i=>`<circle class="spark" style="--d:-${i%9}s" cx="${(i*211)%650+35}" cy="${(i*i*27)%352+45}" r="${i%4*.48+.45}" fill="#92ffed"/>`)}
-    <g fill="none" stroke="url(#${id}ring)">
-    ${[46,78,123,182,251,330,430,535].map((r,i)=>`<g opacity="${1-i*.115}"><ellipse cx="360" cy="285" rx="${r}" ry="${r*.235}" stroke-width="${i<3?3:1.5}"/><ellipse cx="360" cy="289" rx="${r+8}" ry="${r*.24}" opacity=".5"/></g>`).join('')}
-    ${repeat(3,i=>`<ellipse class="wave" style="--d:-${i*2}s" cx="360" cy="285" rx="119" ry="28" stroke-width="2"/>`)}</g>
-    <ellipse cx="360" cy="285" rx="64" ry="10" fill="url(#${id}mist)"/>
-    <g class="hovering">
-      <path d="M360 86C353 120 303 166 303 198a57 57 0 0 0 114 0C417 165 370 125 360 86Z" fill="url(#${id}glass)" stroke="#aafff5" stroke-width="2"/>
-      <path d="M358 112Q348 139 325 169T320 219Q314 192 338 160Z" fill="#d8fffa" opacity=".85"/>
-      <path d="M401 178Q425 238 354 247Q411 247 409 202Z" fill="white"/>
-      <ellipse cx="335" cy="186" rx="4" ry="10" fill="white" transform="rotate(27 335 186)"/>
-      <circle cx="437" cy="148" r="9" fill="url(#${id}glass)"/><circle cx="282" cy="218" r="5" fill="url(#${id}glass)"/>
-    </g></svg>`
-}
 function scene(index,large=false){
   const [accent,base,light]=palette(index),id='art'+paintId++
   const gold='#ffcf79', cream='#fff1c3'
